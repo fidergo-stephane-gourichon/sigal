@@ -50,6 +50,17 @@ thumb_size = (280, 210)
 # Crop the image to fill the box
 # thumb_fit = True
 
+# Center thumbs on a face, if detected.
+# Implies thumb_fit = True. Slow, and requires the facedetect binary. See
+# http://www.thregr.org/~wavexx/hacks/facedetect/
+# thumb_facedetect = False
+
+# Draw boxes around faces detected  in thumbnails.
+# thumb_facedetect_debug = False
+
+# Where to find the facedetect binary, if not in your path.
+# facedetect_bin = 'facedetect'
+
 # Keep original image (default: False)
 # keep_orig = True
 

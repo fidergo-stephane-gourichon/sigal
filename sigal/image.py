@@ -33,6 +33,7 @@ import logging
 import os
 import pilkit.processors
 import sys
+import tempfile
 
 from copy import deepcopy
 from datetime import datetime
@@ -41,6 +42,7 @@ from PIL import Image as PILImage
 from PIL import ImageOps
 from pilkit.processors import Transpose
 from pilkit.utils import save_image
+from subprocess import check_output
 
 from . import compat, signals
 from .settings import get_thumb
@@ -107,14 +109,45 @@ def generate_image(source, outname, settings, options=None):
     save_image(img, outname, outformat, options=options, autoconvert=True)
 
 
-def generate_thumbnail(source, outname, box, fit=True, options=None):
+def fit_to_face(source, box, bin="facedetect", debug=False):
+    """Create a thumbnail image with face detection."""
+
+    logger = logging.getLogger(__name__)
+    img = PILImage.open(source)
+    args = ["--center", "--best"]
+    center = (0.5, 0.5)
+    face = []
+
+    try:
+        coords = check_output([bin] + args + [source])
+        face = [float(x) for x in coords.split()]
+
+        if debug:
+            f = tempfile.NamedTemporaryFile(suffix="." + img.format)
+            check_output([bin] + args + ["-d", "-o", f.name, source])
+            img = PILImage.open(f.name)
+    except StandardError:
+        logger.debug("Failed to perform face detection")
+
+    if face:
+        logger.debug("Face found at %r" % (face,))
+        center = (face[0] / img.size[0], face[1] / img.size[1])
+
+    return ImageOps.fit(img, box, PILImage.ANTIALIAS, centering=center)
+
+
+def generate_thumbnail(source, outname, box, fit=True,
+                       facedetect_bin="facedetect", facedetect=True,
+                       facedetect_debug=False, options=None):
     """Create a thumbnail image."""
 
     logger = logging.getLogger(__name__)
     img = PILImage.open(source)
     original_format = img.format
 
-    if fit:
+    if facedetect:
+        img = fit_to_face(source, box, facedetect_bin, facedetect_debug)
+    elif fit:
         img = ImageOps.fit(img, box, PILImage.ANTIALIAS)
     else:
         img.thumbnail(box, PILImage.ANTIALIAS)
@@ -147,7 +180,10 @@ def process_image(filepath, outpath, settings):
 
     if settings['make_thumbs']:
         thumb_name = os.path.join(outpath, get_thumb(settings, filename))
-        generate_thumbnail(outname, thumb_name, settings['thumb_size'],
+        generate_thumbnail(filepath, thumb_name, settings['thumb_size'],
+                           facedetect_bin=settings['facedetect_bin'],
+                           facedetect=settings['thumb_facedetect'],
+                           facedetect_debug=settings['thumb_facedetect_debug'],
                            fit=settings['thumb_fit'], options=options)
 
 
