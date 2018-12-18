@@ -461,7 +461,8 @@ class Album:
 
                 def sort_key(s):
                     album = self.gallery.albums[join(root_path, s)]
-                    return album.meta.get(meta_key, [''])[0]
+                    return album.meta.get(meta_key, 
+                        [getattr(self.gallery.albums[join(root_path, s)])[0]
 
             else:
 
