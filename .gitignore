@@ -17,3 +17,4 @@ htmlcov/
 output/
 sigal/version.py
 tags
+venv
