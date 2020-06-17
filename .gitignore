@@ -18,3 +18,4 @@ output/
 sigal/version.py
 tags
 venv
+.idea
