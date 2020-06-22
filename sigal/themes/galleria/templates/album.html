@@ -28,7 +28,8 @@
         </div>
 
         <div class="icons-bottom-right">
-          <a class="big-button-on-image-area" title="Plein écran ou revenir" id="fullscreen">&#x26F6;</a>
+          <a class="big-button-on-image-area" title="Voir une photo plein écran" id="fullscreen">&#x26F6;</a>
+          <a class="big-button-on-image-area" title="Revenir aux photos" id="exitfullscreen">&#x205D;</a>
         </div>
 
         {% if album.description %}
@@ -253,12 +254,23 @@
               $('#play').hide();
               $('#download').hide();
               $('#fullscreen').hide();
+              $('#exitfullscreen').hide();
           }
           else{
               $('#play').show();
               $('#pause').hide();
               $('#download').show();
+
+              if (window.gallery.isFullscreen())
+              {
+                  $('#fullscreen').hide();
+                  $('#exitfullscreen').show();
+              }
+              else
+              {
                   $('#fullscreen').show();
+                  $('#exitfullscreen').hide();
+              }
           }
       }
 
@@ -318,9 +330,8 @@
             anchor.click();
         });
 
-        $('#fullscreen').click(function() {
-          gallery.toggleFullscreen();
-        });
+        $('#fullscreen').click(function() { gallery.enterFullscreen(); });
+        $('#exitfullscreen').click(function() { gallery.exitFullscreen(); });
 
         $('#salient_play_button').click(function() {
             if (gallery.isFullscreen())
