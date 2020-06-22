@@ -245,6 +245,24 @@
           gallery.play();
       }
 
+      function adjustIconVisibility() {
+          if (window.gallery.isPlaying())
+          {
+              $('#pause').show();
+
+              $('#play').hide();
+              $('#download').hide();
+              $('#fullscreen').hide();
+          }
+          else{
+              $('#play').show();
+              $('#pause').hide();
+              $('#download').show();
+                  $('#fullscreen').show();
+          }
+      }
+
+
     Galleria.ready(function() {
 
         if (typeof window.orientation !== 'undefined')
@@ -255,6 +273,18 @@
         {
             $('#download-all-not').hide();
         }
+
+        window.gallery = this;
+
+        this.bind( Galleria.PAUSE, adjustIconVisibility);
+
+        this.bind( Galleria.PLAY, adjustIconVisibility);
+
+        this.bind( Galleria.FULLSCREEN_ENTER, adjustIconVisibility);
+
+        this.bind( Galleria.FULLSCREEN_EXIT, adjustIconVisibility);
+
+        adjustIconVisibility();
 
         /*
         load thumbnails after gallery setup, and download has started
@@ -278,24 +308,6 @@
             {% endif %}
         });
 
-        $('#play').show();
-        $('#pause').hide();
-
-      this.bind( Galleria.PAUSE, function() {
-          $('#play').show();
-          $('#pause').hide();
-          $('#download').show();
-          $('#fullscreen').show();
-      });
-
-      this.bind( Galleria.PLAY, function() {
-          $('#play').hide();
-          $('#pause').show();
-          $('#download').hide();
-          $('#fullscreen').hide();
-      });
-
-        window.gallery = this;
         var gallery = this;
         $('#download').click(function() {
             media = gallery.getData();
@@ -313,30 +325,30 @@
         $('#salient_play_button').click(function() {
             if (gallery.isFullscreen())
             {
-                playAndAdjustIcons()
+                gallery.play()
             } else
             {
-                gallery.enterFullscreen(playAndAdjustIcons);
+                gallery.enterFullscreen(gallery.play);
             }
         });
 
         $('#salient_play_button2').click(function() {
             if (gallery.isFullscreen())
             {
-                playAndAdjustIcons()
+                gallery.play()
             } else
             {
-                gallery.enterFullscreen(playAndAdjustIcons);
+                gallery.enterFullscreen(gallery.play);
             }
         });
 
         $('#play').click(function() {
             if (gallery.isFullscreen())
             {
-                playAndAdjustIcons()
+                gallery.play()
             } else
             {
-                gallery.enterFullscreen(playAndAdjustIcons);
+                gallery.enterFullscreen(gallery.play);
             }
         });
 
