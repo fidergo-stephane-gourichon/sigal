@@ -199,7 +199,7 @@ footer a:hover {
   text-decoration: none;
 }
 footer span:not(:last-child):after {
-  content: ' - ';
+  content: ' \2014 ';
 }
 
 @media only screen and (min-width: 980px) {
@@ -221,7 +221,45 @@ footer span:not(:last-child):after {
 figure {
     display: inline-block;
     box-shadow: 12px 12px 6px rgba(0, 0, 0, .2);
+    margin: 0em;
+    padding: 5px;
+    background: #CCC;
 }
+
+.with-figures {
+    display: inline-block ;
+    box-shadow: 12px 12px 6px rgba(0, 0, 0, .2);
+    margin : 0;
+    margin-bottom : 20px;
+    padding: 5px;
+
+    height: 210px;
+    color : #ddd ;
+    background-color : #444 ;
+    vertical-align: top;
+}
+
+.with-figures a {
+    height:100%;
+    font-size: 50px ;
+    text-decoration : none ;
+    padding : 0em 30px ;
+    display: table;
+}
+
+.with-figures a span {
+  display: table-cell;
+  vertical-align: middle;
+}
+.with-figures a span.icon {
+    font-size: 144px ;
+    height: 120px;
+    margin-right: 0.25em;
+    top:-30px;
+    padding-right: 30px;
+}
+
+/* .style="display: inline-block  ; margin : 16px 40px ; color : #ddd ; background-color : #444 ;  ; vertical-align:text-bottom" */
 
 figure *, figure * * {
     margin:0px;
@@ -230,3 +268,5 @@ figure *, figure * * {
 }
 
 figcaption { display: none; }
+
+/* style="font-size: 144% ; text-decoration : none ; padding : 1em 1em ; display: inline-block; text-align: middle" */
