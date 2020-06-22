@@ -295,7 +295,7 @@
             media = gallery.getData();
 
             var anchor = document.createElement('a');
-            anchor.href = media.big;
+            anchor.href = media.big+"?download=true";
             anchor.target = '_blank';
             anchor.click();
         });
