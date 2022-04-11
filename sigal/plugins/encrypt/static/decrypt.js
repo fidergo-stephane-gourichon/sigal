@@ -506,8 +506,8 @@ class Decryptor {
 
     static async _swHandleFetch(e) {
         const raw_request = e.request;
-        const getResponse = (response, type, ...contexts) => Decryptor.responseHandler(raw_request, response, type, contexts);
         const request = Decryptor.requestHandler(raw_request);
+        const getResponse = (response, type, ...contexts) => Decryptor.responseHandler(request, response, type, contexts);
 
         try {
             const cached_response = await caches.match(request);
