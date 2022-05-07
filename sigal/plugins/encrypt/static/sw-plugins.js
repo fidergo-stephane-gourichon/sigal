@@ -1,3 +1,5 @@
+"use strict";
+
 Decryptor.requestHandler = (r) => {
     const BASEURL = "https://gallery-1253148367.file.myqcloud.com";
 
@@ -19,17 +21,21 @@ Decryptor.requestHandler = (r) => {
 };
 
 Decryptor.responseHandler = (request, response, type, contexts) => {
+    const resp = new Response(
+        response.body,
+        {status: response.status, statusText: response.statusText, headers: response.headers}
+    );
     switch (type) {
         case "fetch-failed":
             if (request.destination === "image") {
                 return Decryptor.imageErrorResponse.clone();
             } else {
-                return response;
+                return resp;
             }
         case "non-image":
         case "not-encrypted":
-            Decryptor._addToCache(request, response.clone());
+            Decryptor._addToCache(request, resp.clone());
         default:
-            return response;
+            return resp;
     }
 };
