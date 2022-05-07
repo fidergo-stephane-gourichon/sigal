@@ -21,21 +21,22 @@ Decryptor.requestHandler = (r) => {
 };
 
 Decryptor.responseHandler = (request, response, type, contexts) => {
-    const resp = new Response(
-        response.body,
-        {status: response.status, statusText: response.statusText, headers: response.headers}
-    );
     switch (type) {
         case "fetch-failed":
             if (request.destination === "image") {
                 return Decryptor.imageErrorResponse.clone();
             } else {
-                return resp;
+                return response;
             }
         case "non-image":
         case "not-encrypted":
+            const resp = new Response(
+                response.body,
+                {status: response.status, statusText: response.statusText, headers: response.headers}
+            );
             Decryptor._addToCache(request, resp.clone());
+	    return resp;
         default:
-            return resp;
+            return response;
     }
 };
