@@ -22,14 +22,14 @@ Dependencies
 - pygithub
 
 This script comes from Numpy:
-https://github.com/numpy/numpy/blob/master/tools/changelog.py
+https://github.com/numpy/numpy/blob/main/tools/changelog.py
 
 Examples
 --------
 
 From the bash command line with $GITHUB token::
 
-    $ ./docs/changelog.py $GITHUB 1.4.0..master
+    $ ./docs/changelog.py $GITHUB 1.4.0..main
 
 """
 
@@ -37,7 +37,6 @@ import os
 import re
 
 from git import Repo
-
 from github import Github
 
 this_repo = Repo(os.path.join(os.path.dirname(__file__), ".."))
@@ -54,13 +53,11 @@ A total of %d pull requests were merged for this release.
 
 def get_authors(revision_range):
     pat = '^.*\\t(.*)$'
-    lst_release, cur_release = [r.strip() for r in revision_range.split('..')]
+    lst_release, cur_release = (r.strip() for r in revision_range.split('..'))
 
     # authors, in current release and previous to current release.
-    cur = set(re.findall(pat, this_repo.git.shortlog('-s', revision_range),
-                         re.M))
-    pre = set(re.findall(pat, this_repo.git.shortlog('-s', lst_release),
-                         re.M))
+    cur = set(re.findall(pat, this_repo.git.shortlog('-s', revision_range), re.M))
+    pre = set(re.findall(pat, this_repo.git.shortlog('-s', lst_release), re.M))
 
     # Append '+' to new authors.
     authors = [s + ' +' for s in cur - pre] + [s for s in cur & pre]
@@ -72,18 +69,18 @@ def get_pull_requests(repo, revision_range):
     prnums = []
 
     # From regular merges
-    merges = this_repo.git.log(
-        '--oneline', '--merges', revision_range)
+    merges = this_repo.git.log('--oneline', '--merges', revision_range)
     issues = re.findall("Merge pull request \\#(\\d*)", merges)
     prnums.extend(int(s) for s in issues)
 
     # From Homu merges (Auto merges)
-    issues = re. findall("Auto merge of \\#(\\d*)", merges)
+    issues = re.findall("Auto merge of \\#(\\d*)", merges)
     prnums.extend(int(s) for s in issues)
 
     # From fast forward squash-merges
     commits = this_repo.git.log(
-        '--oneline', '--no-merges', '--first-parent', revision_range)
+        '--oneline', '--no-merges', '--first-parent', revision_range
+    )
     issues = re.findall('^.*\\(\\#(\\d+)\\)$', commits, re.M)
     prnums.extend(int(s) for s in issues)
 
@@ -94,7 +91,7 @@ def get_pull_requests(repo, revision_range):
 
 
 def main(token, revision_range):
-    lst_release, cur_release = [r.strip() for r in revision_range.split('..')]
+    lst_release, cur_release = (r.strip() for r in revision_range.split('..'))
 
     github = Github(token)
     github_repo = github.get_repo('saimn/sigal')

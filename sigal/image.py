@@ -37,16 +37,21 @@ import warnings
 from copy import deepcopy
 from datetime import datetime
 
+import pilkit.processors
 from PIL import Image as PILImage
 from PIL import ImageFile, ImageOps, IptcImagePlugin
 from PIL.ExifTags import GPSTAGS, TAGS
-
-import pilkit.processors
 from pilkit.processors import Transpose
 from pilkit.utils import save_image
 
 from . import signals, utils
-from .settings import Status, get_thumb
+from .settings import Status
+
+try:
+    # Pillow 7.2+
+    from PIL.TiffImagePlugin import IFDRational
+except ImportError:
+    IFDRational = None
 
 # Force loading of truncated files
 ImageFile.LOAD_TRUNCATED_IMAGES = True
@@ -61,17 +66,16 @@ def _read_image(file_path):
     if isinstance(file_path, PILImage.Image):
         return file_path
 
+    logger = logging.getLogger(__name__)
+
     with warnings.catch_warnings(record=True) as caught_warnings:
         im = PILImage.open(file_path)
 
-    for warning in caught_warnings:
-        if warning.category == PILImage.DecompressionBombWarning:
-            logger = logging.getLogger(__name__)
-            logger.info('PILImage reported a possible DecompressionBomb'
-                        ' for file {}'.format(file_path))
-        else:
-            warnings.showwarning(warning.message, warning.category,
-                                 warning.filename, warning.lineno)
+    for w in caught_warnings:
+        logger.warning(
+            f'PILImage reported a warning for file {file_path}\n'
+            f'{w.category}: {w.message}'
+        )
     return im
 
 
@@ -95,9 +99,11 @@ def generate_image(source, outname, settings, options=None):
     original_format = img.format
 
     if settings['copy_exif_data'] and settings['autorotate_images']:
-        logger.warning("The 'autorotate_images' and 'copy_exif_data' settings "
-                       "are not compatible because Sigal can't save the "
-                       "modified Orientation tag.")
+        logger.warning(
+            "The 'autorotate_images' and 'copy_exif_data' settings "
+            "are not compatible because Sigal can't save the "
+            "modified Orientation tag."
+        )
 
     # Preserve EXIF data
     if settings['copy_exif_data'] and _has_exif_tags(img):
@@ -118,8 +124,7 @@ def generate_image(source, outname, settings, options=None):
     if settings['img_processor']:
         try:
             logger.debug('Processor: %s', settings['img_processor'])
-            processor_cls = getattr(pilkit.processors,
-                                    settings['img_processor'])
+            processor_cls = getattr(pilkit.processors, settings['img_processor'])
         except AttributeError:
             logger.error('Wrong processor name: %s', settings['img_processor'])
             sys.exit()
@@ -141,21 +146,23 @@ def generate_image(source, outname, settings, options=None):
     # first, use hard-coded output format, or PIL format, or original image
     # format, or fall back to JPEG
     outformat = settings.get('img_format') or img.format or original_format or 'JPEG'
+
     logger.debug('Save resized image to %s (%s)', outname, outformat)
     save_image(img, outname, outformat, options=options, autoconvert=True)
 
 
-def generate_thumbnail(source, outname, box, fit=True, options=None,
-                       thumb_fit_centering=(0.5, 0.5)):
+def generate_thumbnail(
+    source, outname, box, fit=True, options=None, thumb_fit_centering=(0.5, 0.5)
+):
     """Create a thumbnail image."""
 
     logger = logging.getLogger(__name__)
     img = _read_image(source)
+    img = Transpose().process(img)
     original_format = img.format
 
     if fit:
-        img = ImageOps.fit(img, box, PILImage.ANTIALIAS,
-                           centering=thumb_fit_centering)
+        img = ImageOps.fit(img, box, PILImage.ANTIALIAS, centering=thumb_fit_centering)
     else:
         img.thumbnail(box, PILImage.ANTIALIAS)
 
@@ -164,31 +171,31 @@ def generate_thumbnail(source, outname, box, fit=True, options=None,
     save_image(img, outname, outformat, options=options, autoconvert=True)
 
 
-def process_image(filepath, outpath, settings):
+def process_image(media):
     """Process one image: resize, create thumbnail."""
 
     logger = logging.getLogger(__name__)
-    logger.info('Processing %s', filepath)
-    filename = os.path.split(filepath)[1]
-    outname = os.path.join(outpath, filename)
-    ext = os.path.splitext(filename)[1]
+    logger.info('Processing %s', media.src_path)
 
-    if ext in ('.jpg', '.jpeg', '.JPG', '.JPEG'):
-        options = settings['jpg_options']
-    elif ext == '.png':
+    if media.src_ext in ('.jpg', '.jpeg', '.JPG', '.JPEG'):
+        options = media.settings['jpg_options']
+    elif media.src_ext == '.png':
         options = {'optimize': True}
     else:
         options = {}
 
     try:
-        generate_image(filepath, outname, settings, options=options)
+        generate_image(media.src_path, media.dst_path, media.settings, options=options)
 
-        if settings['make_thumbs']:
-            thumb_name = os.path.join(outpath, get_thumb(settings, filename))
+        if media.settings['make_thumbs']:
             generate_thumbnail(
-                outname, thumb_name, settings['thumb_size'],
-                fit=settings['thumb_fit'], options=options,
-                thumb_fit_centering=settings["thumb_fit_centering"])
+                media.dst_path,
+                media.thumb_path,
+                media.settings['thumb_size'],
+                fit=media.settings['thumb_fit'],
+                options=options,
+                thumb_fit_centering=media.settings["thumb_fit_centering"],
+            )
     except Exception as e:
         logger.info('Failed to process: %r', e)
         if logger.getEffectiveLevel() == logging.DEBUG:
@@ -219,19 +226,26 @@ def get_exif_data(filename):
     img = _read_image(filename)
 
     try:
-        exif = img._getexif() or {}
+        with warnings.catch_warnings(record=True) as caught_warnings:
+            exif = img._getexif() or {}
     except ZeroDivisionError:
         logger.warning('Failed to read EXIF data.')
         return None
+
+    for w in caught_warnings:
+        fname = filename.filename if isinstance(filename, PILImage.Image) else filename
+        logger.warning(
+            f'PILImage reported a warning for file {fname}\n{w.category}: {w.message}'
+        )
 
     data = {TAGS.get(tag, tag): value for tag, value in exif.items()}
 
     if 'GPSInfo' in data:
         try:
-            data['GPSInfo'] = {GPSTAGS.get(tag, tag): value
-                               for tag, value in data['GPSInfo'].items()}
+            data['GPSInfo'] = {
+                GPSTAGS.get(tag, tag): value for tag, value in data['GPSInfo'].items()
+            }
         except AttributeError:
-            logger = logging.getLogger(__name__)
             logger.info('Failed to get GPS Info')
             del data['GPSInfo']
     return data
@@ -247,7 +261,8 @@ def get_iptc_data(filename):
 
     # PILs IptcImagePlugin issues a SyntaxError in certain circumstances
     # with malformed metadata, see PIL/IptcImagePlugin.py", line 71.
-    # ( https://github.com/python-pillow/Pillow/blob/9dd0348be2751beb2c617e32ff9985aa2f92ae5f/src/PIL/IptcImagePlugin.py#L71 )
+    # ( https://github.com/python-pillow/Pillow/blob/
+    # 9dd0348be2751beb2c617e32ff9985aa2f92ae5f/src/PIL/IptcImagePlugin.py#L71 )
     try:
         img = _read_image(filename)
         raw_iptc = IptcImagePlugin.getiptcinfo(img)
@@ -262,13 +277,11 @@ def get_iptc_data(filename):
 
     # 2:120 is the IPTC description property
     if raw_iptc and (2, 120) in raw_iptc:
-        iptc_data["description"] = raw_iptc[(2, 120)].decode('utf-8',
-                                                             errors='replace')
+        iptc_data["description"] = raw_iptc[(2, 120)].decode('utf-8', errors='replace')
 
     # 2:105 is the IPTC headline property
     if raw_iptc and (2, 105) in raw_iptc:
-        iptc_data["headline"] = raw_iptc[(2, 105)].decode('utf-8',
-                                                          errors='replace')
+        iptc_data["headline"] = raw_iptc[(2, 105)].decode('utf-8', errors='replace')
 
     return iptc_data
 
@@ -304,9 +317,14 @@ def get_image_metadata(filename):
 def dms_to_degrees(v):
     """Convert degree/minute/second to decimal degrees."""
 
-    d = float(v[0][0]) / float(v[0][1])
-    m = float(v[1][0]) / float(v[1][1])
-    s = float(v[2][0]) / float(v[2][1])
+    if IFDRational and isinstance(v[0], IFDRational):
+        d = float(v[0])
+        m = float(v[1])
+        s = float(v[2])
+    else:
+        d = float(v[0][0]) / float(v[0][1])
+        m = float(v[1][0]) / float(v[1][1])
+        s = float(v[2][0]) / float(v[2][1])
     return d + (m / 60.0) + (s / 3600.0)
 
 
@@ -324,24 +342,30 @@ def get_exif_tags(data, datetime_format='%c'):
     if 'FNumber' in data:
         fnumber = data['FNumber']
         try:
-            simple['fstop'] = float(fnumber[0]) / fnumber[1]
+            if IFDRational and isinstance(fnumber, IFDRational):
+                simple['fstop'] = float(fnumber)
+            else:
+                simple['fstop'] = float(fnumber[0]) / fnumber[1]
         except Exception:
             logger.debug('Skipped invalid FNumber: %r', fnumber, exc_info=True)
 
     if 'FocalLength' in data:
         focal = data['FocalLength']
         try:
-            simple['focal'] = round(float(focal[0]) / focal[1])
+            if IFDRational and isinstance(focal, IFDRational):
+                simple['focal'] = round(float(focal))
+            else:
+                simple['focal'] = round(float(focal[0]) / focal[1])
         except Exception:
-            logger.debug('Skipped invalid FocalLength: %r', focal,
-                         exc_info=True)
+            logger.debug('Skipped invalid FocalLength: %r', focal, exc_info=True)
 
     if 'ExposureTime' in data:
         exptime = data['ExposureTime']
-        if isinstance(exptime, tuple):
+        if IFDRational and isinstance(exptime, IFDRational):
+            simple['exposure'] = f'{exptime.numerator}/{exptime.denominator}'
+        elif isinstance(exptime, tuple):
             try:
-                simple['exposure'] = str(fractions.Fraction(exptime[0],
-                                                            exptime[1]))
+                simple['exposure'] = str(fractions.Fraction(exptime[0], exptime[1]))
             except ZeroDivisionError:
                 logger.info('Invalid ExposureTime: %r', exptime)
         elif isinstance(exptime, int):
@@ -377,8 +401,8 @@ def get_exif_tags(data, datetime_format='%c'):
                 logger.info('Failed to read GPS info')
             else:
                 simple['gps'] = {
-                    'lat': - lat if lat_ref_info != 'N' else lat,
-                    'lon': - lon if lon_ref_info != 'E' else lon,
+                    'lat': -lat if lat_ref_info != 'N' else lat,
+                    'lon': -lon if lon_ref_info != 'E' else lon,
                 }
 
     return simple

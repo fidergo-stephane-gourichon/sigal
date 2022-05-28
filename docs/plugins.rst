@@ -126,6 +126,11 @@ Nomedia plugin
 
 .. automodule:: sigal.plugins.nomedia
 
+Non-media Files plugin
+======================
+
+.. automodule:: sigal.plugins.nonmedia_files
+
 Upload to S3 plugin
 ===================
 
@@ -140,4 +145,3 @@ ZIP Gallery plugin
 ==================
 
 .. automodule:: sigal.plugins.zip_gallery
-

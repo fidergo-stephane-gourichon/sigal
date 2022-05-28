@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-#coding: utf-8
 
 # copyright (c) 2020 Bowen Ding
 
@@ -34,20 +33,18 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 backend = default_backend()
-MAGIC_STRING = "_e_n_c_r_y_p_t_e_d_".encode("utf-8")
+MAGIC_STRING = b"_e_n_c_r_y_p_t_e_d_"
+
 
 def kdf_gen_key(password: str, salt: str, iters: int) -> bytes:
     password = password.encode("utf-8")
     salt = salt.encode("utf-8")
     kdf = PBKDF2HMAC(
-        algorithm=hashes.SHA1(),
-        length=16,
-        salt=salt,
-        iterations=iters,
-        backend=backend
+        algorithm=hashes.SHA1(), length=16, salt=salt, iterations=iters, backend=backend
     )
     key = kdf.derive(password)
     return key
+
 
 def dispatchargs(decorated):
     def wrapper(args):
@@ -66,8 +63,9 @@ def dispatchargs(decorated):
 
     return wrapper
 
+
 def encrypt(key: bytes, infile: BinaryIO, outfile: BinaryIO, tag: bytes):
-    if len(key) != 128/8:
+    if len(key) != 128 / 8:
         raise ValueError("Unsupported key length: %d" % len(key))
     aesgcm = AESGCM(key)
     iv = os.urandom(12)
@@ -79,8 +77,9 @@ def encrypt(key: bytes, infile: BinaryIO, outfile: BinaryIO, tag: bytes):
     ciphertext.write(iv)
     ciphertext.write(encrypted)
 
+
 def decrypt(key: bytes, infile: BinaryIO, outfile: BinaryIO, tag: bytes):
-    if len(key) != 128/8:
+    if len(key) != 128 / 8:
         raise ValueError("Unsupported key length: %d" % len(key))
     aesgcm = AESGCM(key)
     ciphertext = infile
@@ -96,13 +95,19 @@ def decrypt(key: bytes, infile: BinaryIO, outfile: BinaryIO, tag: bytes):
         raise ValueError("Incorrect tag, iv, or corrupted ciphertext")
     plaintext.write(decrypted)
 
+
 if __name__ == "__main__":
     import argparse as ap
+
     parser = ap.ArgumentParser(description="Encrypt or decrypt using AES-128-GCM")
     parser.add_argument("-k", "--key", help="Base64-encoded key")
     parser.add_argument("-p", "--password", help="Password in plaintext")
-    parser.add_argument("--kdf-salt", help="PBKDF2 salt", default="saltysaltsweetysweet")
-    parser.add_argument("--kdf-iters", type=int, help="PBKDF2 iterations", default=10000)
+    parser.add_argument(
+        "--kdf-salt", help="PBKDF2 salt", default="saltysaltsweetysweet"
+    )
+    parser.add_argument(
+        "--kdf-iters", type=int, help="PBKDF2 iterations", default=10000
+    )
     parser.add_argument("--gcm-tag", help="AES-GCM tag", default="AuTheNTiCatIoNtAG")
     parser.add_argument("-i", "--infile", help="Input file")
     parser.add_argument("-o", "--outfile", help="Output file")

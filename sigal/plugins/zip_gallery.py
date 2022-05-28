@@ -34,18 +34,20 @@ See :ref:`compatibility with the encrypt plugin <compatibility-with-encrypt>`.
 import logging
 import os
 import zipfile
-from os.path import isfile, join, splitext
+from functools import cached_property
+from os.path import isfile, join
 
 from sigal import signals
 from sigal.gallery import Album
-from sigal.utils import cached_property
 
 logger = logging.getLogger(__name__)
+
 
 def _should_generate_album_zip(album):
     """Checks whether a `.nozip_gallery` file exists in the album folder"""
     nozipgallerypath = os.path.join(album.src_path, ".nozip_gallery")
     return not os.path.isfile(nozipgallerypath)
+
 
 def _generate_album_zip(album):
     """Make a ZIP archive with all media files and return its path.
@@ -59,14 +61,14 @@ def _generate_album_zip(album):
     if zip_gallery and len(album) > 0:
         zip_gallery = zip_gallery.format(album=album)
         archive_path = join(album.dst_path, zip_gallery)
-        if (album.settings.get('zip_skip_if_exists', False) and
-                isfile(archive_path)):
+        if album.settings.get('zip_skip_if_exists', False) and isfile(archive_path):
             logger.debug("Archive %s already created, passing", archive_path)
             return zip_gallery
 
         archive = zipfile.ZipFile(archive_path, 'w', allowZip64=True)
-        attr = ('src_path' if album.settings['zip_media_format'] == 'orig'
-                else 'dst_path')
+        attr = (
+            'src_path' if album.settings['zip_media_format'] == 'orig' else 'dst_path'
+        )
 
         for p in album:
             path = getattr(p, attr)
@@ -81,6 +83,7 @@ def _generate_album_zip(album):
 
     return False
 
+
 def generate_album_zip(album):
     """Checks for .nozip_gallery file in album folder.
     If this file exists, no ZIP archive is generated.
@@ -92,15 +95,21 @@ def generate_album_zip(album):
 
     # check if ZIP file generation as been disabled by .nozip_gallery file
     if not _should_generate_album_zip(album):
-        logger.info("Ignoring ZIP gallery generation for album '%s' because of present "
-                    ".nozip_gallery file", album.name)
+        logger.info(
+            "Ignoring ZIP gallery generation for album '%s' because of present "
+            ".nozip_gallery file",
+            album.name,
+        )
         return False
 
     return _generate_album_zip(album)
 
+
 def nozip_gallery_file(album, settings=None):
     """Filesystem based switch to disable ZIP generation for an Album"""
     Album.zip = cached_property(generate_album_zip)
+    Album.zip.__set_name__(Album, 'zip')
+
 
 def register(settings):
     signals.album_initialized.connect(nozip_gallery_file)

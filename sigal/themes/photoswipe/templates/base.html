@@ -4,16 +4,20 @@
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
 
-    <title>{{ album.title }}</title>
+    <title>{{ album.title|striptags }} - {{ settings.title }}</title>
     <meta name="description" content="">
     <meta name="author" content="{{ album.author }}">
     <meta name="viewport" content="width=device-width">
+    {% include 'default_head.html' %}
     {% block extra_head %}{% endblock extra_head %}
     <link rel="stylesheet" href="{{ theme.url }}/styles.css">
+    {% if user_css %}
+    <link rel="stylesheet" href="{{ theme.url }}/{{ user_css }}">
+    {% endif %}
     {% include 'analytics.html' %}
-    {% include 'decrypt.html' %}
   </head>
   <body>
+    {% include 'decrypt.html' %}
     {% include 'gtm.html' %}
     <div class="container">
       <h1><a href="{{ album.index_url }}">{{ index_title }}</a></h1>

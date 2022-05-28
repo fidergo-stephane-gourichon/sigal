@@ -14,8 +14,9 @@
     {% endif %}
   {%- endmacro %}
 
+  {% include 'map.html' %}
   <div id="gallery">
-    {% for media in album.medias %}
+    {% for media in album.medias | selectattr("type", "in", ("image", "video")) %}
       {% if loop.index % nb_columns == 1 %}
       <div id="albums" class="row">
       {% endif%}
@@ -60,13 +61,7 @@
     {% endfor %}
   </div>
 
-  {% if album.zip %}
-  <div id="additionnal-infos" class="row">
-    <p><a href="{{ album.zip }}"
-        title="Download a zip archive with all images">Download ZIP</a></p>
-  </div>
-  {% endif %}
-
+  {% include 'download_zip.html' %}
 {% endblock %}
 
 {% block footer %}

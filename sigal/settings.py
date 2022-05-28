@@ -1,6 +1,7 @@
 # Copyright (c) 2009-2020 - Simon Conseil
 # Copyright (c) 2013      - Christophe-Marie Duquesne
 # Copyright (c) 2017      - Mate Lakat
+# Copyright (c) 2021      - Keith Feldman
 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to
@@ -34,11 +35,12 @@ _DEFAULT_CONFIG = {
     'datetime_format': '%c',
     'destination': '_build',
     'files_to_copy': (),
+    'galleria_theme': 'classic',
     'google_analytics': '',
     'google_tag_manager': '',
     'ignore_directories': [],
     'ignore_files': [],
-    'img_extensions': ['.jpg', '.jpeg', '.png', '.gif'],
+    'img_extensions': ['.jpg', '.jpeg', '.png', '.gif', '.tif', '.tiff', '.webp'],
     'img_processor': 'ResizeToFit',
     'img_size': (640, 480),
     'img_format': None,
@@ -50,9 +52,12 @@ _DEFAULT_CONFIG = {
     'links': '',
     'locale': '',
     'make_thumbs': True,
+    'max_img_pixels': None,
+    'map_height': '500px',
     'medias_sort_attr': 'filename',
     'medias_sort_reverse': False,
     'mp4_options': ['-crf', '23', '-strict', '-2'],
+    'mp4_options_second_pass': None,
     'orig_dir': 'original',
     'orig_link': False,
     'rel_link': False,
@@ -73,13 +78,15 @@ _DEFAULT_CONFIG = {
     'thumb_video_delay': '0',
     'title': '',
     'use_orig': False,
+    'user_css': None,
     'video_converter': 'ffmpeg',
     'video_extensions': ['.mov', '.avi', '.mp4', '.webm', '.ogv', '.3gp'],
     'video_format': 'webm',
+    'video_always_convert': False,
     'video_size': (480, 360),
     'watermark': '',
-    'webm_options': ['-crf', '10', '-b:v', '1.6M',
-                     '-qmin', '4', '-qmax', '63'],
+    'webm_options': ['-crf', '10', '-b:v', '1.6M', '-qmin', '4', '-qmax', '63'],
+    'webm_options_second_pass': None,
     'write_html': True,
     'zip_gallery': False,
     'zip_media_format': 'resized',
@@ -111,8 +118,11 @@ def get_thumb(settings, filename):
 
     if ext.lower() in settings['video_extensions']:
         ext = '.jpg'
-    return join(path, settings['thumb_dir'], settings['thumb_prefix'] +
-                name + settings['thumb_suffix'] + ext)
+    return join(
+        path,
+        settings['thumb_dir'],
+        settings['thumb_prefix'] + name + settings['thumb_suffix'] + ext,
+    )
 
 
 def read_settings(filename=None):
@@ -131,15 +141,16 @@ def read_settings(filename=None):
             code = compile(f.read(), filename, 'exec')
             exec(code, tempdict)
 
-        settings.update((k, v) for k, v in tempdict.items()
-                        if k not in ['__builtins__'])
+        settings.update(
+            (k, v) for k, v in tempdict.items() if k not in ['__builtins__']
+        )
 
         # Make the paths relative to the settings file
         paths = ['source', 'destination', 'watermark']
 
-        if os.path.isdir(join(settings_path, settings['theme'])) and \
-                os.path.isdir(join(settings_path, settings['theme'],
-                                   'templates')):
+        if os.path.isdir(join(settings_path, settings['theme'])) and os.path.isdir(
+            join(settings_path, settings['theme'], 'templates')
+        ):
             paths.append('theme')
 
         for p in paths:
@@ -149,11 +160,14 @@ def read_settings(filename=None):
                 logger.debug("Rewrite %s : %s -> %s", p, path, settings[p])
 
     for key in ('img_size', 'thumb_size', 'video_size'):
-        w, h = settings[key]
-        if h > w:
-            settings[key] = (h, w)
-            logger.warning("The %s setting should be specified with the "
-                           "largest value first.", key)
+        if settings[key]:
+            w, h = settings[key]
+            if h > w:
+                settings[key] = (h, w)
+                logger.warning(
+                    "The %s setting should be specified with the largest value first.",
+                    key,
+                )
 
     if not settings['img_processor']:
         logger.info('No Processor, images will not be resized')

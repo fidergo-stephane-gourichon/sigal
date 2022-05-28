@@ -20,14 +20,13 @@
 
 import os
 import shutil
+from functools import lru_cache
 from urllib.parse import quote
 
 from markdown import Markdown
 from markupsafe import Markup
 
-VIDEO_MIMES = {'.mp4': 'video/mp4',
-               '.webm': 'video/webm',
-               '.ogv': 'video/ogg'}
+VIDEO_MIMES = {'.mp4': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg'}
 
 MD = None
 
@@ -66,6 +65,12 @@ def check_or_create_dir(path):
         os.makedirs(path)
 
 
+@lru_cache(maxsize=1024)
+def get_mod_date(path):
+    """Get modification date for a path, caching result with LRU cache."""
+    return os.path.getmtime(path)
+
+
 def url_from_path(path):
     """Transform path to url, converting backslashes to slashes if needed."""
 
@@ -86,9 +91,14 @@ def read_markdown(filename):
         text = f.read()
 
     if MD is None:
-        MD = Markdown(extensions=['markdown.extensions.meta',
-                                  'markdown.extensions.tables'],
-                      output_format='html5')
+        MD = Markdown(
+            extensions=[
+                'markdown.extensions.extra',
+                'markdown.extensions.meta',
+                'markdown.extensions.tables',
+            ],
+            output_format='html5',
+        )
     else:
         MD.reset()
         # When https://github.com/Python-Markdown/markdown/pull/672
@@ -120,24 +130,3 @@ def is_valid_html5_video(ext):
 def get_mime(ext):
     """Returns mime type for extension."""
     return VIDEO_MIMES[ext]
-
-
-class cached_property:
-    """ A property that is only computed once per instance and then replaces
-    itself with an ordinary attribute. Deleting the attribute resets the
-    property.
-    Source:
-        https://github.com/pydanny/cached-property (BSD Licensed)
-        https://github.com/bottlepy/bottle/commit/fa7733e075da0d790d809aa3d2f53071897e6f76
-
-    """
-
-    def __init__(self, func):
-        self.__doc__ = getattr(func, '__doc__')
-        self.func = func
-
-    def __get__(self, obj, cls):
-        if obj is None:
-            return self
-        value = obj.__dict__[self.func.__name__] = self.func(obj)
-        return value

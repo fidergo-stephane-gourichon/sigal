@@ -4,18 +4,22 @@
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
 
-    <title>{{ album.title }}</title>
+    <title>{{ album.title|striptags }} - {{ settings.title }}</title>
     <meta name="description" content="">
     <meta name="author" content="{{ album.author }}">
     <meta name="viewport" content="width=device-width">
     <link rel="stylesheet" href="{{ theme.url }}/css/skeleton.css">
     <link rel="stylesheet" href="{{ theme.url }}/css/colorbox.css">
     <link rel="stylesheet" href="{{ theme.url }}/css/style.css">
+    {% if user_css %}
+    <link rel="stylesheet" href="{{ theme.url }}/{{ user_css }}">
+    {% endif %}
+    {% include 'default_head.html' %}
     {% block extra_head %}{% endblock extra_head %}
     {% include 'analytics.html' %}
-    {% include 'decrypt.html' %}
   </head>
   <body>
+    {% include 'decrypt.html' %}
     {% include 'gtm.html' %}
     <div class="container">
       <div class="three columns">
