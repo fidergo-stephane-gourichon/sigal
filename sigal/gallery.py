@@ -468,7 +468,7 @@ class Album:
             else:
                 sorted_albums.setdefault('unsorted', []).append(album)
 
-        return sorted_albums
+        return dict(sorted(sorted_albums.items(), reverse=True))
 
     @property
     def url(self):
