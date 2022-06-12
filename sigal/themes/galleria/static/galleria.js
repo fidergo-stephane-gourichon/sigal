@@ -6288,6 +6288,19 @@ Galleria.Picture.prototype = {
 
         this.image = new Image();
 
+        this.image.onclick = function () {
+            if ( gallery.isPlaying() ) {
+                gallery.pause();
+            } else {
+                if (gallery.isFullscreen()) {
+                    gallery.play()
+                } else {
+                    gallery.enterFullscreen(gallery.play);
+                }
+            } ;
+            return false;
+        };
+
         // IE8 opacity inherit bug
         if ( Galleria.IE8 ) {
             $( this.image ).css( 'filter', 'inherit' );
