@@ -59,7 +59,7 @@
                   itemprop="associatedMedia" itemscope itemtype="http://schema.org/ImageObject">
             <a href="{{ media.url }}" itemprop="contentUrl" data-type="video"
                data-video='<div class="video"><div class="video__container"><video controls><source src="{{ media.url }}" type="{{ media.mime }}" /></video></div></div>'>
-              <img src="{{ theme.url }}/echo/blank.gif"
+              <img src="{{ media.thumbnail }}"
                    data-echo="{{ media.thumbnail }}"
                    alt="{{ media.thumbnail }}" itemprop="thumbnail" title="" />
             </a>
