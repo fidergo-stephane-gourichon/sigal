@@ -48,6 +48,7 @@
                   itemprop="associatedMedia" itemscope itemtype="http://schema.org/ImageObject">
             <a href="#{{ media.url }}" itemprop="contentUrl" data-size="{{media.size.width}}x{{media.size.height}}" onclick="gallery.enterFullscreen(function() {gallery.show({{loop.index-1}})}); return false;">
               <img src="{{ media.thumbnail }}"
+                   oncontextmenu="javascript:alert('Pour enregistrer une copie de l\'image, cliquer pour l\'afficher en grand, puis sur l\'icône de téléchargement (en bas à gauche). Les autres options ont des chances de n\'enregistrer qu\'une minuscule vignette.');return true;"
                    data-echo="{{ media.url if loop.first else media.thumbnail }}"
                    alt="{{ media.url }}" itemprop="thumbnail" title="{{ media.exif.datetime }}" />
             </a>
