@@ -6288,6 +6288,16 @@ Galleria.Picture.prototype = {
 
         this.image = new Image();
 
+        this.image.oncontextmenu = function () {
+            if ( gallery.isPlaying() ) {
+                gallery.pause();
+                return false;
+            } else {
+                alert('Pour enregistrer une copie de l\'image, cliquer sur l\'icône de téléchargement (en bas à gauche). Les autres options ont des chances de n\'enregistrer qu\'une image réduite.');
+            } ;
+            return true;
+        };
+
         this.image.onclick = function () {
             if ( gallery.isPlaying() ) {
                 gallery.pause();
