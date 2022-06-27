@@ -3,7 +3,9 @@ body {
   color: #aaaaaa;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   font: 16px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
 
+.big {
   font-size: 3vmin;
 }
 
@@ -90,9 +92,6 @@ header h1 a:hover, header h2 a:hover {
   vertical-align: top;
   width: 280px;
 }
-#albums ul li:nth-child(3n+3) {
-  margin-right: 0;
-}
 #albums ul li a img {
   opacity: 1;
   -webkit-transition: opacity 0.2s ease-in;
@@ -113,6 +112,7 @@ header h1 a:hover, header h2 a:hover {
   font-size: 1.3em;
   font-variant: small-caps;
   font-weight: bold;
+  max-width: 275px;
 }
 
 /* galleria */
@@ -211,7 +211,7 @@ footer span:not(:last-child):after {
 
   header h1, #menu {
     display: inline-block;
-    /* width: 49.5%; Don't limit title width to half of the picture. */
+    font-size: max(2em, 4vmin);
   }
   #menu {
     text-align: right;
