@@ -92,14 +92,7 @@ class Media:
         """Input extension."""
 
         self.src_path = join(settings['source'], path, self.src_filename)
-
-        if 's3_hostname' in settings:
-            self.hostname = settings['s3_hostname']
-        else:
-            self.hostname = None
-
-        self.thumb_name = get_thumb(self.settings, self.filename)
-        self.thumb_path = join(settings['destination'], path, self.thumb_name)
+        self.thumb_name = get_thumb(self.settings, self.dst_filename)
 
         self.logger = logging.getLogger(__name__)
 
@@ -133,11 +126,7 @@ class Media:
     @property
     def url(self):
         """URL of the media."""
-        # Absolute URL or relative path?
-        if self.hostname:
-            return self.hostname + self.path + '/' + self.filename
-        else:
-            return url_from_path(self.filename)
+        return url_from_path(self.dst_filename)
 
     @property
     def big(self):
@@ -194,10 +183,7 @@ class Media:
                 self.logger.error('Failed to generate thumbnail: %s', e)
                 return
 
-        if self.hostname:
-            return self.hostname + self.path + '/' + self.thumb_name
-        else:
-            return url_from_path(self.thumb_name)
+        return url_from_path(self.thumb_name)
 
     @cached_property
     def description(self):
