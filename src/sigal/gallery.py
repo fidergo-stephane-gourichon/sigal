@@ -307,6 +307,12 @@ class Image(Media):
         """The dimensions of the thumbnail image."""
         return get_size(self.thumb_path)
 
+    @cached_property
+    def xmp(self):
+        """XMP data from the image."""
+        return self.file_metadata['xmp']
+
+
     def has_location(self):
         """True if location information is available for EXIF GPSInfo."""
         return self.exif is not None and "gps" in self.exif

@@ -279,9 +279,25 @@ def get_iptc_data(filename):
     return iptc_data
 
 
+def get_xmp_data(filename):
+    """Return a dict with the raw xmp data. Depends on defusedxml"""
+
+    logger = logging.getLogger(__name__)
+
+    xmp_data = {}
+
+    try:
+        img = _read_image(filename)
+        xmp_data = img.getxmp()
+    except Exception as e:
+        logger.warn("XMP error in %s: %s", filename, e)
+
+    return xmp_data
+
+
 def get_image_metadata(filename):
     logger = logging.getLogger(__name__)
-    exif, iptc, size = {}, {}, {}
+    exif, iptc, size, xmp = {}, {}, {}, {}
     img = None
 
     try:
@@ -308,7 +324,12 @@ def get_image_metadata(filename):
         if img is not None:
             img.close()
 
-    return {"exif": exif, "iptc": iptc, "size": size}
+    try:
+        xmp = get_xmp_data(img)
+    except Exception as e:
+        logger.warning("Could not read xmp from %s: %s", filename, e)
+
+    return {"exif": exif, "iptc": iptc, "size": size, "xmp": xmp}
 
 
 def dms_to_degrees(v):

@@ -242,7 +242,7 @@ def test_get_image_metadata_exceptions():
     test_image = "bad_image.jpg"
     src_file = os.path.join(CURRENT_DIR, "sample", test_image)
     data = get_image_metadata(src_file)
-    assert data == {"exif": {}, "iptc": {}, "size": {}}
+    assert data == {"exif": {}, "iptc": {}, "size": {}, "xmp": {}}
 
 
 def test_iso_speed_ratings():
