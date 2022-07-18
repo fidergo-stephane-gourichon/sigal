@@ -184,9 +184,6 @@ class Media:
                 return
         return url_from_path(self.thumb_name)
 
-    def _get_metadata(self):
-        """Get image metadata from filename.md: title, description, meta."""
-
     @cached_property
     def description(self):
         """Description extracted from the Markdown <imagename>.md file."""
