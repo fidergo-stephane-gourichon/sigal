@@ -182,8 +182,10 @@ class Media:
             except Exception as e:
                 self.logger.error('Failed to generate thumbnail: %s', e)
                 return
-
         return url_from_path(self.thumb_name)
+
+    def _get_metadata(self):
+        """Get image metadata from filename.md: title, description, meta."""
 
     @cached_property
     def description(self):
